@@ -55,8 +55,10 @@ st.markdown("""
 # ============================================================
 # Session State 初始化（使用前缀避免冲突）
 # ============================================================
+from utils.history_store import append_history, clear_history, load_history
+
 if "profit_history" not in st.session_state:
-    st.session_state.profit_history = []
+    st.session_state.profit_history = load_history()
 
 if "profit_params" not in st.session_state:
     st.session_state.profit_params = {}
@@ -520,6 +522,7 @@ if btn_save:
         "params": base_params,
     }
     st.session_state.profit_history.insert(0, record)
+    append_history(record)
     st.success(f"已保存: {product_name} @ ${simulated_price:.2f}")
     st.rerun()
 
@@ -560,6 +563,17 @@ if st.session_state.profit_history:
                 st.rerun()
 else:
     st.info("暂无历史记录。点击左栏「保存当前测算」添加记录。")
+
+# 清空历史
+if st.session_state.profit_history:
+    st.markdown("---")
+    col_clear, _ = st.columns([1, 3])
+    with col_clear:
+        if st.button("🗑️ 清空历史", use_container_width=True):
+            clear_history()
+            st.session_state.profit_history = []
+            st.success("历史记录已清空")
+            st.rerun()
 
 # ============================================================
 # 页脚

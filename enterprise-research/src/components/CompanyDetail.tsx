@@ -32,15 +32,21 @@ export function CompanyDetail() {
       // 模拟异步解析
       await new Promise((resolve) => setTimeout(resolve, 1500));
 
-      // 简单的正则提取（MVP版本）
-      const extractedData = extractFinancialData(pdfText);
+      // 安全地提取财务数据
+      let extractedData = null;
+      try {
+        extractedData = extractFinancialData(pdfText);
+      } catch (extractErr) {
+        console.warn('财务数据提取失败:', extractErr);
+        extractedData = null;
+      }
 
       const report = addReport({
         companyId: company.id,
         companyName: company.name,
         year: new Date().getFullYear(),
         title: `${company.name} - ${new Date().getFullYear()}年度研究报告`,
-        content: pdfText.substring(0, 2000) + '...',
+        content: pdfText.substring(0, 5000) + (pdfText.length > 5000 ? '...[内容已截断]' : ''),
         extractedData,
         sourceType: 'pdf',
       });
@@ -67,7 +73,7 @@ export function CompanyDetail() {
         </button>
       </div>
 
-      {showUploader && (
+      {showUploader && !isLoading && (
         <div className="uploader-panel">
           <p className="hint">粘贴年报文本内容（从PDF复制或网页复制）：</p>
           <textarea
@@ -77,8 +83,15 @@ export function CompanyDetail() {
             rows={10}
           />
           <button className="btn-primary" onClick={handleAnalyze} disabled={isLoading}>
-            {isLoading ? '解析中...' : 'AI 解析生成报告'}
+            {isLoading ? <><span className="spinner"></span> 解析中...</> : 'AI 解析生成报告'}
           </button>
+        </div>
+      )}
+
+      {isLoading && (
+        <div className="loading-overlay">
+          <span className="spinner spinner-dark"></span>
+          <span>AI 正在解析年报，请稍候...</span>
         </div>
       )}
 

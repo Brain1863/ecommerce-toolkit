@@ -1,73 +1,78 @@
-# React + TypeScript + Vite
+# 企业研究自动化助手 (Enterprise Research)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+自动化企业研究工具，通过 AI 能力整合企业信息，生成完整的研究报告。
 
-Currently, two official plugins are available:
+## 功能特性
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **企业管理** - 添加、删除、搜索企业（支持股票代码）
+- **年报解析** - 粘贴年报文本，AI 自动提取财务指标
+- **财务指标** - 营业收入、净利润、资产、负债、ROE、毛利率等
+- **本地存储** - 数据保存在浏览器 localStorage，刷新不丢失
 
-## React Compiler
+## 技术栈
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- React 19 + TypeScript
+- Vite 6
+- Zustand (状态管理 + 持久化)
+- Lucide React (图标)
 
-## Expanding the ESLint configuration
+## 快速开始
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+```bash
+# 安装依赖
+npm install
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+# 开发模式
+npm run dev
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+# 构建生产版本
+npm run build
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## 使用方法
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+1. 点击左侧「+」添加企业（输入名称和股票代码）
+2. 点击企业进入详情页
+3. 点击「上传年报解析」按钮
+4. 粘贴年报文本内容
+5. 点击「AI 解析生成报告」
+6. 查看提取的财务指标
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## 数据提取格式
+
+支持以下格式的年报文本：
+
 ```
+营业收入：123,456 百万元
+净利润：12,345 百万元
+总资产：500,000 百万元
+总负债：200,000 百万元
+毛利率：35.5%
+净利率：15.2%
+净资产收益率(ROE)：18.5%
+```
+
+## 项目结构
+
+```
+src/
+├── components/
+│   ├── CompanyList.tsx    # 企业列表组件
+│   └── CompanyDetail.tsx  # 企业详情+年报解析组件
+├── store/
+│   └── index.ts          # Zustand 状态管理
+├── App.tsx               # 主布局
+├── App.css               # 样式
+└── main.tsx              # 入口
+```
+
+## 后续规划
+
+- v1.1: 接入同花顺 iFind API（A股实时财务数据）
+- v1.2: AI 智能解析（Kimi API 替代正则）
+- v1.3: PDF 文件拖拽上传
+- v1.4: 报告导出（PDF/Markdown）
+
+---
+
+*创建于 2026-05-07*

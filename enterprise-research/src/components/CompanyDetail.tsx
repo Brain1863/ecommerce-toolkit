@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
-import { FileText, Upload, BarChart3, AlertTriangle } from 'lucide-react';
+import { FileText, Upload, BarChart3, Settings } from 'lucide-react';
 import { useAppStore } from '../store';
+import { extractWithAI } from '../utils/aiAnalyzer';
 
 export function CompanyDetail() {
   const { companies, currentCompanyId, reports, addReport, isLoading, setLoading, setError } = useAppStore();
   const [pdfText, setPdfText] = useState('');
   const [showUploader, setShowUploader] = useState(false);
+  const [apiKey, setApiKey] = useState(localStorage.getItem('ai_api_key') || '');
+  const [showSettings, setShowSettings] = useState(false);
 
   const company = companies.find((c) => c.id === currentCompanyId);
   const companyReports = reports.filter((r) => r.companyId === currentCompanyId);
@@ -19,27 +22,25 @@ export function CompanyDetail() {
     );
   }
 
-  // 模拟AI解析（后续替换为真实API调用）
+  const handleSaveApiKey = () => {
+    localStorage.setItem('ai_api_key', apiKey);
+    setShowSettings(false);
+  };
+
   const handleAnalyze = async () => {
     if (!pdfText.trim()) {
       setError('请先粘贴年报文本');
+      return;
+    }
+    if (!apiKey.trim()) {
+      setError('请先配置 API Key（点击右上角设置）');
       return;
     }
     setLoading(true);
     setError(null);
 
     try {
-      // 模拟异步解析
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-
-      // 安全地提取财务数据
-      let extractedData = null;
-      try {
-        extractedData = extractFinancialData(pdfText);
-      } catch (extractErr) {
-        console.warn('财务数据提取失败:', extractErr);
-        extractedData = null;
-      }
+      const extractedData = await extractWithAI(pdfText, apiKey);
 
       const report = addReport({
         companyId: company.id,
@@ -54,7 +55,7 @@ export function CompanyDetail() {
       setPdfText('');
       setShowUploader(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '解析失败');
+      setError(err instanceof Error ? err.message : 'AI 解析失败，请检查 API Key 或网络');
     } finally {
       setLoading(false);
     }
@@ -65,7 +66,27 @@ export function CompanyDetail() {
       <div className="detail-header">
         <h1>{company.name}</h1>
         {company.stockCode && <span className="badge">{company.stockCode}</span>}
+        <button className="btn-icon" onClick={() => setShowSettings(!showSettings)} title="设置">
+          <Settings size={16} />
+        </button>
       </div>
+
+      {showSettings && (
+        <div className="uploader-panel">
+          <p className="hint">配置 AI API Key（用于年报智能解析）：</p>
+          <input
+            type="password"
+            value={apiKey}
+            onChange={(e) => setApiKey(e.target.value)}
+            placeholder="输入 API Key..."
+            style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: '8px', fontSize: '13px' }}
+          />
+          <button className="btn-primary" onClick={handleSaveApiKey}>保存</button>
+          <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '8px' }}>
+            API Key 仅保存在本地浏览器
+          </p>
+        </div>
+      )}
 
       <div className="detail-actions">
         <button className="btn-primary" onClick={() => setShowUploader(!showUploader)}>
@@ -83,7 +104,7 @@ export function CompanyDetail() {
             rows={10}
           />
           <button className="btn-primary" onClick={handleAnalyze} disabled={isLoading}>
-            {isLoading ? <><span className="spinner"></span> 解析中...</> : 'AI 解析生成报告'}
+            {isLoading ? <><span className="spinner"></span> AI 解析中...</> : 'AI 智能解析'}
           </button>
         </div>
       )}
@@ -153,6 +174,18 @@ export function CompanyDetail() {
                     )}
                   </div>
                 )}
+
+                {report.extractedData.segmentRevenue && Array.isArray(report.extractedData.segmentRevenue) && (
+                  <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--border)' }}>
+                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px' }}>业务分部</div>
+                    {report.extractedData.segmentRevenue.slice(0, 3).map((seg: any, idx: number) => (
+                      <div key={idx} className="metric">
+                        <span>{seg.segment || `分部${idx + 1}`}</span>
+                        <strong>{seg.revenue?.toLocaleString() || '-'} 百万元</strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -160,44 +193,4 @@ export function CompanyDetail() {
       </div>
     </div>
   );
-}
-
-// MVP版本的简单数据提取
-function extractFinancialData(text: string) {
-  const data: any = {};
-
-  // 支持"营业收入"或"销售收入"
-  const revenueMatch = text.match(/(?:营业|销售)收入[：:]\s*(?:人民币\s*)?([\d,\.]+)\s*(?:百万元|万元|元)/);
-  if (revenueMatch) data.revenue = parseFloat(revenueMatch[1].replace(/,/g, ''));
-
-  const profitMatch = text.match(/净利润[：:]\s*(?:人民币\s*)?([\d,\.]+)\s*(?:百万元|万元|元)/);
-  if (profitMatch) data.netProfit = parseFloat(profitMatch[1].replace(/,/g, ''));
-
-  const assetsMatch = text.match(/总资产[：:]\s*(?:人民币\s*)?([\d,\.]+)\s*(?:百万元|万元|元)/);
-  if (assetsMatch) data.totalAssets = parseFloat(assetsMatch[1].replace(/,/g, ''));
-
-  const liabilitiesMatch = text.match(/总负债[：:]\s*(?:人民币\s*)?([\d,\.]+)\s*(?:百万元|万元|元)/);
-  if (liabilitiesMatch) data.totalLiabilities = parseFloat(liabilitiesMatch[1].replace(/,/g, ''));
-
-  // 支持"净资产收益率"或"ROE"
-  const roeMatch = text.match(/(?:净资产收益率|ROE)[：:]\s*([\d\.]+)\s*%/);
-  if (roeMatch) data.roe = parseFloat(roeMatch[1]) / 100;
-
-  const grossMarginMatch = text.match(/毛利率[：:]\s*([\d\.]+)\s*%/);
-  if (grossMarginMatch) data.grossMargin = parseFloat(grossMarginMatch[1]) / 100;
-
-  const netMarginMatch = text.match(/净利率[：:]\s*([\d\.]+)\s*%/);
-  if (netMarginMatch) data.netMargin = parseFloat(netMarginMatch[1]) / 100;
-
-  // 提取风险因素（简单实现）
-  const riskSection = text.match(/风险因素[\s\S]*?(?=\n\n|\n#|$)/i);
-  if (riskSection) {
-    data.riskFactors = riskSection[0]
-      .split('\n')
-      .filter((line) => line.trim().match(/^\d+\./))
-      .map((line) => line.replace(/^\d+\.\s*/, '').trim())
-      .slice(0, 5);
-  }
-
-  return data;
 }

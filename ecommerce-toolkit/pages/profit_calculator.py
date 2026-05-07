@@ -160,6 +160,10 @@ with left_col:
     st.markdown("---")
     btn_save = st.button("💾 保存当前测算", use_container_width=True)
 
+    st.markdown("---")
+    if st.button("📊 批量 SKU 测算", use_container_width=True):
+        st.switch_page("pages/batch_profit.py")
+
 # ===================== 中栏：可视化区 =====================
 with mid_col:
     st.markdown('<div class="section-title">📊 实时利润模拟</div>', unsafe_allow_html=True)

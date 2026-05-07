@@ -1,14 +1,19 @@
-import { useState } from 'react';
-import { FileText, Upload, BarChart3, Settings } from 'lucide-react';
+import { useState, useRef } from 'react';
+import { FileText, BarChart3, FileUp } from 'lucide-react';
 import { useAppStore } from '../store';
 import { extractWithAI } from '../utils/aiAnalyzer';
+import * as pdfjsLib from 'pdfjs-dist';
 
-export function CompanyDetail() {
+pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`;
+
+interface CompanyDetailProps {
+  apiKey: string;
+}
+
+export function CompanyDetail({ apiKey }: CompanyDetailProps) {
   const { companies, currentCompanyId, reports, addReport, isLoading, setLoading, setError } = useAppStore();
-  const [pdfText, setPdfText] = useState('');
-  const [showUploader, setShowUploader] = useState(false);
-  const [apiKey, setApiKey] = useState(localStorage.getItem('ai_api_key') || '');
-  const [showSettings, setShowSettings] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const company = companies.find((c) => c.id === currentCompanyId);
   const companyReports = reports.filter((r) => r.companyId === currentCompanyId);
@@ -22,42 +27,67 @@ export function CompanyDetail() {
     );
   }
 
-  const handleSaveApiKey = () => {
-    localStorage.setItem('ai_api_key', apiKey);
-    setShowSettings(false);
+  const extractTextFromPdf = async (file: File): Promise<string> => {
+    const arrayBuffer = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    const textParts: string[] = [];
+
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const textContent = await page.getTextContent();
+      const pageText = textContent.items
+        .map((item: any) => item.str)
+        .join(' ');
+      textParts.push(pageText);
+      setUploadProgress(Math.round((i / pdf.numPages) * 50));
+    }
+
+    return textParts.join('\n\n');
   };
 
-  const handleAnalyze = async () => {
-    if (!pdfText.trim()) {
-      setError('请先粘贴年报文本');
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.name.toLowerCase().endsWith('.pdf')) {
+      setError('请选择 PDF 文件');
       return;
     }
-    if (!apiKey.trim()) {
-      setError('请先配置 API Key（点击右上角设置）');
+
+    if (!apiKey) {
+      setError('请先在顶部设置 API Key');
       return;
     }
-    setLoading(true);
-    setError(null);
+
+    setUploadProgress(0);
 
     try {
-      const extractedData = await extractWithAI(pdfText, apiKey);
+      setLoading(true);
+      setError(null);
+      setUploadProgress(10);
+
+      const text = await extractTextFromPdf(file);
+      setUploadProgress(60);
+
+      const extractedData = await extractWithAI(text, apiKey);
+      setUploadProgress(90);
 
       addReport({
         companyId: company.id,
         companyName: company.name,
         year: new Date().getFullYear(),
         title: `${company.name} - ${new Date().getFullYear()}年度研究报告`,
-        content: pdfText.substring(0, 5000) + (pdfText.length > 5000 ? '...[内容已截断]' : ''),
+        content: text.substring(0, 5000) + (text.length > 5000 ? '...[内容已截断]' : ''),
         extractedData,
         sourceType: 'pdf',
       });
 
-      setPdfText('');
-      setShowUploader(false);
+      setUploadProgress(100);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'AI 解析失败，请检查 API Key 或网络');
+      setError(err instanceof Error ? err.message : 'PDF 解析失败，请检查 API Key 或网络');
     } finally {
       setLoading(false);
+      setUploadProgress(0);
     }
   };
 
@@ -66,60 +96,49 @@ export function CompanyDetail() {
       <div className="detail-header">
         <h1>{company.name}</h1>
         {company.stockCode && <span className="badge">{company.stockCode}</span>}
-        <button className="btn-icon" onClick={() => setShowSettings(!showSettings)} title="设置">
-          <Settings size={16} />
-        </button>
       </div>
-
-      {showSettings && (
-        <div className="uploader-panel">
-          <p className="hint">配置 AI API Key（用于年报智能解析）：</p>
-          <input
-            type="password"
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-            placeholder="输入 API Key..."
-            style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: '8px', fontSize: '13px' }}
-          />
-          <button className="btn-primary" onClick={handleSaveApiKey}>保存</button>
-          <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '8px' }}>
-            API Key 仅保存在本地浏览器
-          </p>
-        </div>
-      )}
 
       <div className="detail-actions">
-        <button className="btn-primary" onClick={() => setShowUploader(!showUploader)}>
-          <Upload size={16} /> 上传年报解析
+        <input
+          type="file"
+          accept=".pdf"
+          ref={fileInputRef}
+          onChange={handleFileSelect}
+          style={{ display: 'none' }}
+        />
+        <button
+          className="btn-primary"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={isLoading}
+        >
+          {isLoading ? (
+            <>
+              <span className="spinner"></span>
+              解析中... {uploadProgress}%
+            </>
+          ) : (
+            <>
+              <FileUp size={16} /> 上传年报 PDF
+            </>
+          )}
         </button>
       </div>
 
-      {showUploader && !isLoading && (
-        <div className="uploader-panel">
-          <p className="hint">粘贴年报文本内容（从PDF复制或网页复制）：</p>
-          <textarea
-            value={pdfText}
-            onChange={(e) => setPdfText(e.target.value)}
-            placeholder="粘贴企业年报文本内容..."
-            rows={10}
-          />
-          <button className="btn-primary" onClick={handleAnalyze} disabled={isLoading}>
-            {isLoading ? <><span className="spinner"></span> AI 解析中...</> : 'AI 智能解析'}
-          </button>
-        </div>
-      )}
-
       {isLoading && (
-        <div className="loading-overlay">
-          <span className="spinner spinner-dark"></span>
-          <span>AI 正在解析年报，请稍候...</span>
+        <div className="upload-progress">
+          <div className="progress-bar">
+            <div className="progress-fill" style={{ width: `${uploadProgress}%` }}></div>
+          </div>
+          <p className="progress-text">
+            {uploadProgress < 50 ? '正在提取 PDF 文本...' : '正在调用 AI 分析...'}
+          </p>
         </div>
       )}
 
       <div className="reports-section">
         <h3><BarChart3 size={16} /> 研究报告</h3>
         {companyReports.length === 0 ? (
-          <div className="empty-state">暂无报告，点击上方上传年报</div>
+          <div className="empty-state">暂无报告，点击上方上传年报 PDF</div>
         ) : (
           <div className="report-cards">
             {companyReports.map((report) => (

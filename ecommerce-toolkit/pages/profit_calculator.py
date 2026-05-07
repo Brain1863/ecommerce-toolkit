@@ -12,6 +12,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from utils.constants import PLATFORM_TEMPLATES, DEFAULT_EXCHANGE_RATE
+from utils.template_manager import delete_custom_template, get_all_templates, save_custom_template
 from utils.calculations import (
     calculate_profit,
     calculate_suggested_prices,
@@ -63,6 +64,14 @@ if "profit_history" not in st.session_state:
 if "profit_params" not in st.session_state:
     st.session_state.profit_params = {}
 
+# 显示汇率获取消息
+if "rate_fetch_msg" in st.session_state:
+    msg = st.session_state.pop("rate_fetch_msg")
+    if msg.startswith("✅"):
+        st.success(msg)
+    else:
+        st.error(msg)
+
 
 # ============================================================
 # 页面标题
@@ -84,13 +93,14 @@ with left_col:
     st.markdown('<div class="section-title">📝 成本项录入</div>', unsafe_allow_html=True)
 
     # 平台模板选择
+    all_templates = get_all_templates()
     platform = st.selectbox(
         "选择平台模板",
-        list(PLATFORM_TEMPLATES.keys()),
+        list(all_templates.keys()),
         index=0,
         help="选择平台后自动填充默认费率，可手动覆盖"
     )
-    template = PLATFORM_TEMPLATES[platform]
+    template = all_templates[platform]
 
     st.markdown(f'<span class="platform-badge">{platform}</span>', unsafe_allow_html=True)
     st.caption("默认费率仅供参考，请按实际合同费率覆盖")
@@ -100,9 +110,27 @@ with left_col:
     product_name = st.text_input("产品名称", value="新产品", help="用于保存历史记录")
     purchase_cny = st.number_input("采购价 (CNY/件)", min_value=0.0, value=35.0, step=1.0,
                                     help="供应商报价，人民币")
-    exchange_rate = st.number_input("汇率 (USD→CNY)", min_value=0.1, value=DEFAULT_EXCHANGE_RATE,
-                                    step=0.1, format="%.2f",
-                                    help=f"默认 {DEFAULT_EXCHANGE_RATE}，请确认实际汇率")
+    col_rate, col_refresh = st.columns([3, 1])
+    with col_rate:
+        exchange_rate = st.number_input("汇率 (USD→CNY)", min_value=0.1, value=DEFAULT_EXCHANGE_RATE,
+                                        step=0.1, format="%.2f",
+                                        help=f"默认 {DEFAULT_EXCHANGE_RATE}，请确认实际汇率",
+                                        key="exchange_rate_widget")
+    with col_refresh:
+        st.markdown("<br>", unsafe_allow_html=True)
+        if st.button("🔄 自动获取", key="btn_fetch_rate", use_container_width=True):
+            try:
+                import requests
+                resp = requests.get("https://api.frankfurter.app/latest?from=USD&to=CNY", timeout=10)
+                resp.raise_for_status()
+                data = resp.json()
+                new_rate = data["rates"]["CNY"]
+                st.session_state.exchange_rate_widget = new_rate
+                st.session_state.rate_fetch_msg = f"✅ 汇率已更新: {new_rate:.4f} (数据日期: {data['date']})"
+                st.rerun()
+            except Exception as e:
+                st.session_state.rate_fetch_msg = f"❌ 获取失败: {str(e)[:50]}"
+                st.rerun()
     selling_price = st.number_input("目标售价 (USD)", min_value=0.01, value=19.99, step=1.0,
                                     format="%.2f")
 
@@ -163,6 +191,61 @@ with left_col:
     st.markdown("---")
     if st.button("📊 批量 SKU 测算", use_container_width=True):
         st.switch_page("pages/batch_profit.py")
+
+    # ---------- 模板管理 ----------
+    st.markdown("---")
+    with st.expander("⚙️ 模板管理", expanded=False):
+        st.markdown("**现有模板**")
+        for name in all_templates.keys():
+            badge = "🔒 系统" if name in PLATFORM_TEMPLATES else "📝 自定义"
+            st.markdown(f"- {name} `{badge}`")
+
+        st.markdown("---")
+        st.markdown("**基于当前模板创建新模板**")
+        with st.form("create_template_form"):
+            new_name = st.text_input("新模板名称", placeholder="例如：Amazon UK")
+            st.caption("费率默认复制当前模板，可修改后保存")
+            col_t1, col_t2 = st.columns(2)
+            with col_t1:
+                new_commission = st.number_input("佣金 (%)", min_value=0.0, max_value=100.0, value=template["commission_rate"], step=0.5)
+                new_fba = st.number_input("FBA/履约费 ($)", min_value=0.0, value=template["fba_fee"], step=0.5)
+                new_storage = st.number_input("仓储费 ($)", min_value=0.0, value=template["storage_fee"], step=0.1)
+                new_ad = st.number_input("广告占比 (%)", min_value=0.0, max_value=100.0, value=template["ad_rate"], step=1.0)
+            with col_t2:
+                new_return_rate = st.number_input("退货率 (%)", min_value=0.0, max_value=100.0, value=template["return_rate"], step=0.5)
+                new_return_cost = st.number_input("退货处理成本 ($)", min_value=0.0, value=template["return_cost"], step=0.5)
+                new_other = st.number_input("其他杂费 ($)", min_value=0.0, value=template["other_fee"], step=0.5)
+
+            submitted = st.form_submit_button("💾 保存模板", use_container_width=True)
+            if submitted:
+                try:
+                    new_template = {
+                        "commission_rate": new_commission,
+                        "fba_fee": new_fba,
+                        "storage_fee": new_storage,
+                        "ad_rate": new_ad,
+                        "return_rate": new_return_rate,
+                        "return_cost": new_return_cost,
+                        "other_fee": new_other,
+                    }
+                    save_custom_template(new_name, new_template)
+                    st.success(f"模板「{new_name}」已保存")
+                    st.rerun()
+                except Exception as e:
+                    st.error(str(e))
+
+        custom_names = [n for n in all_templates.keys() if n not in PLATFORM_TEMPLATES]
+        if custom_names:
+            st.markdown("---")
+            st.markdown("**删除自定义模板**")
+            del_name = st.selectbox("选择要删除的模板", custom_names, key="del_template_select")
+            if st.button("🗑️ 删除", use_container_width=True):
+                try:
+                    delete_custom_template(del_name)
+                    st.success(f"模板「{del_name}」已删除")
+                    st.rerun()
+                except Exception as e:
+                    st.error(str(e))
 
 # ===================== 中栏：可视化区 =====================
 with mid_col:

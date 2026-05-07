@@ -9,6 +9,7 @@ import pandas as pd
 
 from utils.calculations import calculate_profit
 from utils.constants import DEFAULT_EXCHANGE_RATE, DEFAULT_SHIPPING_COST, PLATFORM_TEMPLATES
+from utils.template_manager import get_all_templates
 
 # 输入列定义
 INPUT_COLUMNS = [
@@ -25,7 +26,7 @@ def create_template_excel() -> bytes:
     """创建批量测算模板 Excel（含示例数据）"""
     df = pd.DataFrame(columns=INPUT_COLUMNS)
     # 示例数据行
-    example = PLATFORM_TEMPLATES["Amazon US"]
+    example = get_all_templates()["Amazon US"]
     df.loc[0] = [
         "无线蓝牙耳机", "Amazon US", 45.0, 29.99, DEFAULT_EXCHANGE_RATE,
         DEFAULT_SHIPPING_COST, 0.0,
@@ -76,9 +77,10 @@ def process_batch(df: pd.DataFrame) -> pd.DataFrame:
     for _, row in df.iterrows():
         # 平台模板
         platform = str(row.get("平台", "Amazon US")).strip()
-        if platform not in PLATFORM_TEMPLATES:
+        all_templates = get_all_templates()
+        if platform not in all_templates:
             platform = "Amazon US"
-        template = PLATFORM_TEMPLATES[platform]
+        template = all_templates[platform]
 
         # 提取参数（Excel 值优先，否则用模板/默认值）
         purchase_cny = _safe_float(row.get("采购价(CNY)"), 0)

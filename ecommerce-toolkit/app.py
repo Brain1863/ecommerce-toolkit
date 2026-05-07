@@ -224,10 +224,12 @@ def render_sidebar():
         current_page = st.query_params.get("page", "")
 
         for tool in tools:
-            # 生成链接
-            st.query_params["page"] = tool["path"].lstrip("/")
+            # 为每个工具生成导航链接
+            page_key = tool["path"].lstrip("/")
+            is_active = current_page == page_key
+            active_class = " active" if is_active else ""
             st.markdown(
-                f'<a href="?page={tool["path"].lstrip("/")}" class="nav-item">'
+                f'<a href="?page={page_key}" class="nav-item{active_class}">'
                 f'{tool["icon"]} {tool["name"]}</a>',
                 unsafe_allow_html=True
             )
@@ -314,7 +316,7 @@ def main():
     elif target_page == "inventory_dashboard":
         st.switch_page("pages/inventory_dashboard.py")
     elif target_page == "copywriting":
-        st.info("文案生成工具开发中...")
+        st.switch_page("pages/copywriting.py")
     else:
         # 默认首页
         render_home()

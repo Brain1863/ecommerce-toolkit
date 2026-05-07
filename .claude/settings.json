@@ -56,11 +56,14 @@
       "Bash(gh api *)",
       "Bash(cd \"c:\\\\Users\\\\卢海山 Brian\\\\.kimi_openclaw\\\\workspace\\\\vibe-coding-projects\" && rm -rf .git && git init && git add -A && git commit -m \"Backup - $\\(date +'%Y-%m-%d'\\)\")",
       "Bash(rm -rf .git)",
-      "Bash(rm -rf ecommerce-toolkit/.git)"
+      "Bash(rm -rf ecommerce-toolkit/.git)",
+      "Bash(git config *)",
+      "Bash(git add *)"
     ],
     "additionalDirectories": [
       "c:\\Users\\卢海山 Brian\\Desktop\\open_claude test\\feishu-code",
-      "c:\\Users\\卢海山 Brian\\.kimi_openclaw\\workspace\\vibe-coding-projects\\.git"
+      "c:\\Users\\卢海山 Brian\\.kimi_openclaw\\workspace\\vibe-coding-projects\\.git",
+      "C:\\Users\\卢海山 Brian\\.claude"
     ]
   }
 }

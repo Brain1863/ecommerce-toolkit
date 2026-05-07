@@ -46,18 +46,89 @@ if st.button("← 返回首页"):
     st.switch_page("app.py")
 
 # ============================================================
-# 提示: 开发中
+# 数据来源提示
 # ============================================================
-st.markdown("""
+if "data_source" not in st.session_state:
+    st.session_state.data_source = "演示数据"
+
+source_name = st.session_state.data_source
+st.markdown(f"""
 <div class="info-box">
-    ⚠️ <strong>功能开发中</strong> · 库存看板正在完善，暂提供演示数据。
+    📁 <strong>数据来源</strong>：{source_name}
 </div>
 """, unsafe_allow_html=True)
 
 # ============================================================
-#_mock 数据
+# 数据管理
 # ============================================================
-# 使用 session_state 存储模拟数据
+st.markdown('<div class="section-title">📁 数据管理</div>', unsafe_allow_html=True)
+
+col_dm1, col_dm2, col_dm3 = st.columns([1.2, 1.2, 1])
+
+with col_dm1:
+    uploaded_file = st.file_uploader("📤 上传库存文件", type=["csv", "xlsx", "xls"])
+
+    if uploaded_file is not None:
+        try:
+            from utils.inventory_io import import_inventory
+            result_df, messages, column_map = import_inventory(uploaded_file)
+
+            for msg in messages:
+                if msg.startswith("✅"):
+                    st.success(msg)
+                elif msg.startswith("⚠️"):
+                    st.warning(msg)
+                else:
+                    st.info(msg)
+
+            with st.expander("查看列映射"):
+                for std, orig in column_map.items():
+                    st.markdown(f"- **{std}** ← `{orig}`")
+
+            st.markdown("**预览（前3条）：**")
+            st.dataframe(result_df.head(3), use_container_width=True, hide_index=True)
+
+            if st.button("✅ 确认导入", type="primary", use_container_width=True):
+                st.session_state.inventory_data = result_df
+                st.session_state.data_source = uploaded_file.name
+                st.success("导入成功！")
+                st.rerun()
+
+        except Exception as e:
+            st.error(f"导入失败: {e}")
+
+with col_dm2:
+    current_df = st.session_state.get("inventory_data")
+    if current_df is not None and len(current_df) > 0:
+        from utils.inventory_io import export_inventory
+
+        st.markdown("**📥 导出当前数据**")
+        st.download_button(
+            "导出 CSV",
+            data=export_inventory(current_df, "csv"),
+            file_name="inventory_export.csv",
+            mime="text/csv",
+            use_container_width=True,
+        )
+        st.download_button(
+            "导出 Excel",
+            data=export_inventory(current_df, "excel"),
+            file_name="inventory_export.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            use_container_width=True,
+        )
+
+with col_dm3:
+    st.markdown("**🔄 数据重置**")
+    st.caption(f"当前: {st.session_state.data_source}")
+    if st.button("重置为演示数据", use_container_width=True):
+        for key in ["inventory_data", "data_source", "uploaded_file"]:
+            st.session_state.pop(key, None)
+        st.rerun()
+
+# ============================================================
+# 数据加载
+# ============================================================
 if "inventory_data" not in st.session_state:
     st.session_state.inventory_data = pd.DataFrame([
         {"SKU": "SKU-001", "产品名称": "无线蓝牙耳机", "仓库": "美国仓", "库存": 1250, "在途": 500, "预留": 80, "日均销量": 45, "状态": "正常"},

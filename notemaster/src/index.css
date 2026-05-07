@@ -1,0 +1,197 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* 浅色主题 */
+:root,
+[data-theme='light'] {
+  --primary-color: #3B82F6;
+  --primary-hover: #2563EB;
+  --bg-color: #FFFFFF;
+  --sidebar-bg: #F8FAFC;
+  --border-color: #E2E8F0;
+  --text-primary: #1E293B;
+  --text-secondary: #64748B;
+  --hover-bg: #F1F5F9;
+  --selected-bg: #EFF6FF;
+  --code-bg: #F1F5F9;
+}
+
+/* 深色主题 */
+[data-theme='dark'] {
+  --primary-color: #60A5FA;
+  --primary-hover: #3B82F6;
+  --bg-color: #0F172A;
+  --sidebar-bg: #1E293B;
+  --border-color: #334155;
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --hover-bg: #334155;
+  --selected-bg: #1E3A5F;
+  --code-bg: #1E293B;
+}
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  background: var(--bg-color);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 应用布局 */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
+.app-content {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* 滚动条样式 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-secondary);
+}
+
+/* 选择文本颜色 */
+::selection {
+  background: var(--primary-color);
+  color: white;
+}
+
+/* 链接样式 */
+a {
+  color: var(--primary-color);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* 输入框和按钮重置 */
+input, textarea, button, select {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* 移除默认聚焦outline，使用自定义样式 */
+*:focus {
+  outline: none;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+/* 移动端响应式适配 */
+@media (max-width: 768px) {
+  /* 确保内容可见 */
+  .app-content {
+    display: flex !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    width: 100% !important;
+  }
+
+  /* 侧边栏：最大宽度为屏幕的 1/3 */
+  .sidebar {
+    width: 33.33% !important;
+    max-width: 33.33% !important;
+    min-width: 33.33% !important;
+    flex-shrink: 0 !important;
+    background: var(--sidebar-bg) !important;
+    border-right: 1px solid var(--border-color) !important;
+  }
+
+  /* 编辑器占据剩余空间 */
+  .editor-container {
+    flex: 1 !important;
+    min-width: 0 !important;
+    width: auto !important;
+  }
+
+  /* 隐藏桌面端 AI 面板 */
+  .ai-panel,
+  .ai-panel-collapsed {
+    display: none !important;
+  }
+
+  /* 调整按钮大小便于触摸 */
+  button {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 12px;
+  }
+
+  /* 输入框触摸友好 */
+  textarea,
+  input[type="text"],
+  input[type="password"] {
+    min-height: 44px;
+    font-size: 16px !important; /* 防止 iOS 缩放 */
+  }
+
+  /* 标题栏调整 */
+  .title-bar {
+    height: 44px !important;
+    padding: 0 12px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .title-bar h1 {
+    font-size: 16px !important;
+  }
+}
+
+/* 更小屏幕 (iPhone SE 等) - 保持 1/3 比例 */
+@media (max-width: 375px) {
+  .sidebar {
+    width: 33.33% !important;
+    max-width: 33.33% !important;
+    min-width: 33.33% !important;
+  }
+
+  .title-bar {
+    padding: 0 8px !important;
+  }
+
+  .title-bar h1 {
+    font-size: 14px !important;
+  }
+}

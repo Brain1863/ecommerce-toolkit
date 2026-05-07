@@ -1,0 +1,96 @@
+.settings-page {
+  flex: 1;
+  padding: 30px;
+  max-width: 600px;
+  overflow-y: auto;
+}
+
+.settings-page h2 {
+  font-size: 24px;
+  font-weight: 600;
+  color: #333;
+  margin: 0 0 32px;
+}
+
+.settings-section {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+.settings-section h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+  margin: 0 0 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.setting-item {
+  margin-bottom: 20px;
+}
+
+.setting-item:last-child {
+  margin-bottom: 0;
+}
+
+.setting-item label {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+  margin-bottom: 8px;
+}
+
+.setting-item input,
+.setting-item select {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+  font-size: 14px;
+  outline: none;
+  transition: all 0.2s;
+  background: #fafafa;
+}
+
+.setting-item input:focus,
+.setting-item select:focus {
+  border-color: #ff2442;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(255, 36, 66, 0.1);
+}
+
+.setting-item .setting-hint {
+  display: block;
+  font-size: 12px;
+  color: #999;
+  margin-top: 6px;
+}
+
+.browse-btn {
+  margin-top: 8px;
+  padding: 10px 20px;
+  background: #f5f5f5;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.browse-btn:hover {
+  background: #ffe5e5;
+  border-color: #ff2442;
+  color: #ff2442;
+}
+
+.about-text {
+  font-size: 13px;
+  color: #666;
+  line-height: 1.8;
+  margin: 0;
+}

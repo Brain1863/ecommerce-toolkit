@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { FileText, Upload, BarChart3, Settings } from 'lucide-react';
 import { useAppStore } from '../store';
 import { extractWithAI } from '../utils/aiAnalyzer';
@@ -42,7 +42,7 @@ export function CompanyDetail() {
     try {
       const extractedData = await extractWithAI(pdfText, apiKey);
 
-      const report = addReport({
+      addReport({
         companyId: company.id,
         companyName: company.name,
         year: new Date().getFullYear(),

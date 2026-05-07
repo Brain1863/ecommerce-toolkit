@@ -216,6 +216,7 @@ def render_sidebar():
         # 工具列表
         tools = [
             {"icon": "💰", "name": "利润计算器", "path": "/profit_calculator", "desc": "快速计算真实利润率"},
+            {"icon": "📊", "name": "批量测算", "path": "/batch_profit", "desc": "批量 SKU 利润计算"},
             {"icon": "📊", "name": "库存看板", "path": "/inventory_dashboard", "desc": "监控库存状态"},
             {"icon": "✍️", "name": "文案生成", "path": "/copywriting", "desc": "AI 生成产品文案"},
         ]
@@ -257,6 +258,13 @@ def render_home():
             "desc": "快速计算真实利润率，支持多平台费率模板，选品阶段必备工具",
             "path": "profit_calculator",
             "color": "#dbeafe",
+        },
+        {
+            "icon": "📊",
+            "title": "批量测算",
+            "desc": "上传 Excel 批量计算多 SKU 利润，高效选品对比",
+            "path": "batch_profit",
+            "color": "#e0e7ff",
         },
         {
             "icon": "📊",
@@ -313,6 +321,8 @@ def main():
     # 根据页面导航
     if target_page == "profit_calculator":
         st.switch_page("pages/profit_calculator.py")
+    elif target_page == "batch_profit":
+        st.switch_page("pages/batch_profit.py")
     elif target_page == "inventory_dashboard":
         st.switch_page("pages/inventory_dashboard.py")
     elif target_page == "copywriting":
